@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Drasnin Archive Search</title>
+      <style>
+            *,
+            *::before,
+            *::after {
+                  box-sizing: border-box;
+            }
+
+            body {
+                  font-family: Arial, Helvetica, sans-serif;
+                  background: #f5f5f5;
+                  margin: 0;
+                  padding: 40px 16px;
+                  color: #111;
+            }
+
+            /* ── Wrapper ── */
+            .dw {
+                  max-width: 720px;
+                  margin: 0 auto;
+                  text-align: center;
+            }
+
+            /* ── Header ── */
+            .dw-eyebrow {
+                  font-size: 11px;
+                  font-weight: 700;
+                  letter-spacing: .12em;
+                  text-transform: uppercase;
+                  color: #2774AE;
+                  margin: 0 0 .6rem;
+            }
+
+            .dw-headline {
+                  font-size: 28px;
+                  font-weight: 600;
+                  color: #003B5C;
+                  margin: 0 0 .4rem;
+                  line-height: 1.2;
+            }
+
+            .dw-sub {
+                  font-size: 14px;
+                  color: #555;
+                  margin: 0 auto 1.5rem;
+                  line-height: 1.6;
+                  max-width: 480px;
+            }
+
+            /* ── Mode toggle ── */
+            .dw-modes {
+                  display: flex;
+                  gap: 8px;
+                  justify-content: center;
+                  margin-bottom: .75rem;
+            }
+
+            .dw-mode {
+                  font-size: 13px;
+                  padding: 6px 18px;
+                  border-radius: 20px;
+                  border: 1px solid #c0cdd8;
+                  background: transparent;
+                  color: #555;
+                  cursor: pointer;
+                  transition: all .15s;
+                  font-family: inherit;
+            }
+
+            .dw-mode.active {
+                  background: #2774AE;
+                  color: #fff;
+                  border-color: #2774AE;
+            }
+
+            .dw-mode-hint {
+                  font-size: 12px;
+                  color: #999;
+                  margin: 0 0 1rem;
+                  min-height: 18px;
+            }
+
+            /* ── Search bar ── */
+            .dw-bar {
+                  display: flex;
+                  align-items: center;
+                  background: #fff;
+                  border: 1.5px solid #c0cdd8;
+                  border-radius: 12px;
+                  overflow: hidden;
+                  transition: box-shadow .15s, border-color .15s;
+            }
+
+            .dw-bar:focus-within {
+                  box-shadow: 0 0 0 3px rgba(39, 116, 174, .2);
+                  border-color: #2774AE;
+            }
+
+            .dw-icon {
+                  display: flex;
+                  align-items: center;
+                  padding: 0 12px 0 16px;
+                  flex-shrink: 0;
+            }
+
+            .dw-icon svg {
+                  width: 17px;
+                  height: 17px;
+                  opacity: .35;
+                  display: block;
+            }
+
+            #dSearchInput {
+                  flex: 1;
+                  border: none;
+                  background: transparent;
+                  font-size: 15px;
+                  padding: 15px 8px 15px 0;
+                  color: #111;
+                  outline: none;
+                  min-width: 0;
+                  font-family: inherit;
+            }
+
+            #dSearchInput::placeholder {
+                  color: #bbb;
+            }
+
+            .dw-vdiv {
+                  width: 1px;
+                  height: 24px;
+                  background: #e0e0e0;
+                  flex-shrink: 0;
+            }
+
+            .btn-go {
+                  border: none;
+                  background: #2774AE;
+                  color: #fff;
+                  font-size: 14px;
+                  font-weight: 600;
+                  padding: 0 22px;
+                  height: 52px;
+                  cursor: pointer;
+                  flex-shrink: 0;
+                  transition: background .15s;
+                  font-family: inherit;
+            }
+
+            .btn-go:hover {
+                  background: #1d5e8e;
+            }
+
+            .btn-go:active {
+                  background: #164e78;
+            }
+
+            .btn-go:disabled {
+                  background: #9bb8d4;
+                  cursor: default;
+            }
+
+            .dw-hint {
+                  font-size: 12px;
+                  color: #bbb;
+                  margin: 8px 0 0;
+                  text-align: left;
+            }
+
+            /* ── Suggestion tags ── */
+            .dw-tags {
+                  display: flex;
+                  gap: 8px;
+                  flex-wrap: wrap;
+                  margin-top: 1.1rem;
+                  justify-content: center;
+            }
+
+            .dw-tag {
+                  font-size: 12px;
+                  color: #2774AE;
+                  background: #EBF4FF;
+                  border: 1px solid rgba(39, 116, 174, .2);
+                  border-radius: 20px;
+                  padding: 5px 13px;
+                  cursor: pointer;
+                  transition: background .12s, transform .1s;
+                  user-select: none;
+            }
+
+            .dw-tag:hover {
+                  background: #d5e8f9;
+                  transform: translateY(-1px);
+            }
+
+            /* ── Results area ── */
+            .dw-results {
+                  margin-top: 1.75rem;
+                  text-align: left;
+            }
+
+            .dw-results-header {
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  margin-bottom: 1rem;
+                  flex-wrap: wrap;
+                  gap: 8px;
+            }
+
+            .dw-results-count {
+                  font-size: 13px;
+                  color: #666;
+            }
+
+            .dw-results-ext {
+                  font-size: 12px;
+                  color: #2774AE;
+                  text-decoration: none;
+            }
+
+            .dw-results-ext:hover {
+                  text-decoration: underline;
+            }
+
+            /* ── Horizontal result card ── */
+            .dw-card {
+                  display: flex;
+                  gap: 0;
+                  background: #fff;
+                  border: 1px solid #e0e5ea;
+                  border-radius: 10px;
+                  margin-bottom: 10px;
+                  overflow: hidden;
+                  cursor: pointer;
+                  transition: border-color .15s, box-shadow .15s;
+                  text-decoration: none;
+                  color: inherit;
+            }
+
+            .dw-card:hover {
+                  border-color: #2774AE;
+                  box-shadow: 0 2px 8px rgba(39, 116, 174, .1);
+            }
+
+            /* Thumbnail / icon panel */
+            .dw-card-thumb {
+                  width: 88px;
+                  min-height: 88px;
+                  flex-shrink: 0;
+                  background: #E8F1F9;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  overflow: hidden;
+                  position: relative;
+            }
+
+            .dw-card-thumb img {
+                  width: 100%;
+                  height: 100%;
+                  object-fit: cover;
+                  display: block;
+            }
+
+            .dw-card-thumb-icon {
+                  width: 32px;
+                  height: 32px;
+                  opacity: .35;
+            }
+
+            /* Content panel */
+            .dw-card-body {
+                  flex: 1;
+                  padding: 12px 14px;
+                  min-width: 0;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 4px;
+            }
+
+            .dw-card-title {
+                  font-size: 14px;
+                  font-weight: 600;
+                  color: #003B5C;
+                  line-height: 1.35;
+                  white-space: nowrap;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+            }
+
+            .dw-card-meta {
+                  display: flex;
+                  align-items: center;
+                  gap: 8px;
+                  flex-wrap: wrap;
+            }
+
+            .dw-card-type {
+                  font-size: 11px;
+                  font-weight: 600;
+                  color: #2774AE;
+                  background: #EBF4FF;
+                  border-radius: 20px;
+                  padding: 2px 9px;
+                  text-transform: capitalize;
+                  white-space: nowrap;
+            }
+
+            .dw-card-date {
+                  font-size: 12px;
+                  color: #999;
+                  white-space: nowrap;
+            }
+
+            .dw-card-creator {
+                  font-size: 12px;
+                  color: #777;
+                  white-space: nowrap;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                  max-width: 200px;
+            }
+
+            .dw-card-desc {
+                  font-size: 13px;
+                  color: #555;
+                  line-height: 1.5;
+                  margin: 0;
+                  display: -webkit-box;
+                  -webkit-line-clamp: 2;
+                  -webkit-box-orient: vertical;
+                  overflow: hidden;
+            }
+
+            /* Arrow indicator */
+            .dw-card-arrow {
+                  display: flex;
+                  align-items: center;
+                  padding: 0 14px 0 8px;
+                  flex-shrink: 0;
+                  color: #c0cdd8;
+                  font-size: 18px;
+                  transition: color .15s;
+            }
+
+            .dw-card:hover .dw-card-arrow {
+                  color: #2774AE;
+            }
+
+            /* ── States ── */
+            .dw-loading {
+                  text-align: center;
+                  padding: 2.5rem 0;
+                  color: #888;
+                  font-size: 14px;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 6px;
+            }
+
+            .dw-dot {
+                  display: inline-block;
+                  width: 7px;
+                  height: 7px;
+                  border-radius: 50%;
+                  background: #2774AE;
+                  animation: blink 1.2s ease-in-out infinite;
+            }
+
+            .dw-dot:nth-child(2) {
+                  animation-delay: .2s;
+            }
+
+            .dw-dot:nth-child(3) {
+                  animation-delay: .4s;
+            }
+
+            @keyframes blink {
+
+                  0%,
+                  80%,
+                  100% {
+                        opacity: .25
+                  }
+
+                  40% {
+                        opacity: 1
+                  }
+            }
+
+            .dw-error {
+                  text-align: center;
+                  padding: 1.25rem;
+                  color: #b22;
+                  background: #fdf0ef;
+                  border-radius: 8px;
+                  font-size: 14px;
+                  margin-top: 1rem;
+            }
+
+            .dw-empty {
+                  text-align: center;
+                  padding: 2rem;
+                  color: #888;
+                  font-size: 14px;
+                  background: #fff;
+                  border-radius: 10px;
+                  border: 1px dashed #ddd;
+            }
+
+            /* ── Pagination ── */
+            .dw-pagination {
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 12px;
+                  margin-top: 1.25rem;
+                  padding-bottom: 1rem;
+            }
+
+            .dw-page-btn {
+                  font-size: 13px;
+                  color: #2774AE;
+                  background: #fff;
+                  border: 1px solid rgba(39, 116, 174, .3);
+                  border-radius: 6px;
+                  padding: 6px 16px;
+                  cursor: pointer;
+                  font-family: inherit;
+                  transition: background .12s;
+            }
+
+            .dw-page-btn:hover:not(:disabled) {
+                  background: #EBF4FF;
+            }
+
+            .dw-page-btn:disabled {
+                  color: #bbb;
+                  border-color: #e0e0e0;
+                  cursor: default;
+            }
+
+            .dw-page-info {
+                  font-size: 13px;
+                  color: #777;
+            }
+
+            /* ── Stats footer ── */
+            .dw-meta {
+                  margin-top: 2rem;
+                  padding-top: 1.25rem;
+                  border-top: 1px solid #e8e8e8;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 1.5rem;
+                  flex-wrap: wrap;
+            }
+
+            .dw-stat {
+                  text-align: center;
+            }
+
+            .dw-stat-num {
+                  font-size: 18px;
+                  font-weight: 600;
+                  color: #111;
+            }
+
+            .dw-stat-label {
+                  font-size: 11px;
+                  color: #999;
+                  margin-top: 2px;
+                  letter-spacing: .03em;
+            }
+
+            .dw-vstat {
+                  width: 1px;
+                  height: 36px;
+                  background: #e0e0e0;
+            }
+
+            .dw-badge {
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  font-size: 12px;
+                  color: #999;
+            }
+
+            .dw-badge-dot {
+                  width: 7px;
+                  height: 7px;
+                  border-radius: 50%;
+                  background: #2774AE;
+                  opacity: .7;
+            }
+      </style>
+</head>
+
+<body>
+
+      <div class="dw">
+            <p class="dw-eyebrow">UCLA Library Special Collections</p>
+            <h1 class="dw-headline">The Drasnin Archive</h1>
+            <p class="dw-sub">Explore documents, transcripts, and primary source materials — journalism, diplomacy, and
+                  20th-century American history.</p>
+
+            <!-- Mode toggle -->
+            <div class="dw-modes">
+                  <button class="dw-mode active" data-mode="metadata">Search metadata</button>
+                  <button class="dw-mode" data-mode="fulltext">Search text contents</button>
+            </div>
+            <p class="dw-mode-hint" id="modeHint">Searches titles, descriptions, subjects, and creators</p>
+
+            <!-- Search bar -->
+            <div class="dw-bar">
+                  <div class="dw-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                              stroke-linecap="round" stroke-linejoin="round">
+                              <circle cx="11" cy="11" r="8" />
+                              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                        </svg>
+                  </div>
+                  <input type="text" id="dSearchInput" placeholder="Search by topic, person, or event…"
+                        autocomplete="off" />
+                  <div class="dw-vdiv"></div>
+                  <button class="btn-go" id="btnGo">Search</button>
+            </div>
+            <p class="dw-hint">e.g. "China", "foreign policy", a person's name, a date range</p>
+
+            <!-- Suggestion tags -->
+            <div class="dw-tags" id="dTags">
+                  <span class="dw-tag" data-q="foreign policy">Foreign policy</span>
+                  <span class="dw-tag" data-q="nuclear arms">Nuclear arms</span>
+                  <span class="dw-tag" data-q="television journalism">TV journalism</span>
+                  <span class="dw-tag" data-q="civil rights">Civil rights</span>
+                  <span class="dw-tag" data-q="presidential election">Presidential election</span>
+                  <span class="dw-tag" data-q="space race">Space race</span>
+                  <span class="dw-tag" data-q="China">China</span>
+            </div>
+
+            <!-- Results injected here -->
+            <div id="dResults"></div>
+
+            <!-- Archive stats -->
+            <div class="dw-meta" id="dMeta">
+                  <div class="dw-stat">
+                        <div class="dw-stat-num">70+</div>
+                        <div class="dw-stat-label">Documents</div>
+                  </div>
+                  <div class="dw-vstat"></div>
+                  <div class="dw-stat">
+                        <div class="dw-stat-num">50+ yrs</div>
+                        <div class="dw-stat-label">Span covered</div>
+                  </div>
+                  <div class="dw-vstat"></div>
+                  <div class="dw-stat">
+                        <div class="dw-stat-num">Open</div>
+                        <div class="dw-stat-label">Access</div>
+                  </div>
+                  <div class="dw-vstat"></div>
+                  <div class="dw-badge">
+                        <div class="dw-badge-dot"></div>
+                        Internet Archive
+                  </div>
+            </div>
+      </div>
+
+      <script>
+            (function () {
+                  var currentMode = 'metadata';
+                  var currentQuery = '';
+                  var currentPage = 1;
+                  var PAGE_SIZE = 8;
+                  var totalResults = 0;
+                  var cbCounter = 0;
+                  var activeScript = null;
+
+                  var modeHints = {
+                        metadata: 'Searches titles, descriptions, subjects, and creators',
+                        fulltext: 'Opens Archive.org in a new tab — searches OCR text inside documents'
+                  };
+
+                  /* ── Mode buttons ── */
+                  document.querySelectorAll('.dw-mode').forEach(function (btn) {
+                        btn.addEventListener('click', function () {
+                              document.querySelectorAll('.dw-mode').forEach(function (b) { b.classList.remove('active'); });
+                              btn.classList.add('active');
+                              currentMode = btn.dataset.mode;
+                              document.getElementById('modeHint').textContent = modeHints[currentMode];
+                              if (currentQuery) { currentPage = 1; doSearch(); }
+                        });
+                  });
+
+                  /* ── Suggestion tags ── */
+                  document.querySelectorAll('.dw-tag').forEach(function (t) {
+                        t.addEventListener('click', function () {
+                              document.getElementById('dSearchInput').value = t.dataset.q;
+                              currentPage = 1;
+                              triggerSearch();
+                        });
+                  });
+
+                  /* ── Search triggers ── */
+                  document.getElementById('btnGo').addEventListener('click', function () {
+                        currentPage = 1;
+                        triggerSearch();
+                  });
+                  document.getElementById('dSearchInput').addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter') { currentPage = 1; triggerSearch(); }
+                  });
+                  document.getElementById('dSearchInput').addEventListener('input', function () {
+                        if (!this.value.trim()) resetToHome();
+                  });
+
+                  function triggerSearch() {
+                        var q = document.getElementById('dSearchInput').value.trim();
+                        if (!q) {
+                              resetToHome();
+                              return;
+                        }
+                        currentQuery = q;
+                        doSearch();
+                  }
+
+                  function resetToHome() {
+                        currentQuery = '';
+                        currentPage = 1;
+                        document.getElementById('dResults').innerHTML = '';
+                        document.getElementById('dTags').style.display = '';
+                        document.getElementById('dMeta').style.display = '';
+                  }
+
+                  /* ── Build Lucene query (shared by both modes) ── */
+                  function buildQuery(q) {
+                        return 'collection:"ucla-drasnin-archive-texts" AND ' + q;
+                  }
+
+                  /* ── Search dispatcher ── */
+                  function doSearch() {
+                        var q = currentQuery;
+                        if (!q) return;
+
+                        setBtnState(true);
+                        showLoading();
+                        document.getElementById('dTags').style.display = 'none';
+                        document.getElementById('dMeta').style.display = 'none';
+
+                        /* Cancel any in-flight JSONP request */
+                        if (activeScript) {
+                              activeScript.remove();
+                              activeScript = null;
+                        }
+
+                        if (currentMode === 'fulltext') {
+                              doSearchFulltext(q);
+                        } else {
+                              doSearchMetadata(q);
+                        }
+                  }
+
+                  /* ── METADATA: JSONP via advancedsearch.php ── */
+                  /*
+                   * advancedsearch.php is a metadata-only Solr index. It supports JSONP
+                   * which avoids CORS, so we keep using it for metadata mode.
+                   */
+                  function doSearchMetadata(q) {
+                        cbCounter++;
+                        var cbName = 'drasnin_cb_' + cbCounter;
+                        var query = buildQuery(q);
+                        var fields = ['identifier', 'title', 'description', 'mediatype', 'date', 'creator', 'subject'];
+
+                        var url = 'https://archive.org/advancedsearch.php'
+                              + '?q=' + encodeURIComponent(query)
+                              + '&' + fields.map(function (f) { return 'fl[]=' + f; }).join('&')
+                              + '&rows=' + PAGE_SIZE
+                              + '&page=' + currentPage
+                              + '&output=json'
+                              + '&callback=' + cbName;
+
+                        var script = document.createElement('script');
+                        script.src = url;
+                        activeScript = script;
+
+                        window[cbName] = function (data) {
+                              script.remove();
+                              activeScript = null;
+                              delete window[cbName];
+                              setBtnState(false);
+                              renderResults(data, q);
+                        };
+
+                        script.onerror = function () {
+                              script.remove();
+                              activeScript = null;
+                              delete window[cbName];
+                              setBtnState(false);
+                              showNetworkError();
+                        };
+
+                        document.head.appendChild(script);
+                  }
+
+                  /* ── FULLTEXT: redirect to archive.org ── */
+                  /*
+                   * There is no public CORS-safe API for IA fulltext (OCR) search.
+                   * The internal FTS endpoint (be-api.us.archive.org/ia-pub-fts-api)
+                   * requires credentials and does not send CORS headers to null origins
+                   * (i.e. file:// pages) or untrusted origins.
+                   *
+                   * Solution: for fulltext mode, open archive.org directly in a new tab
+                   * scoped to this collection with the fulltext (sin=TXT) tab active.
+                   * This is identical to "Option 1" from the WebTeam email — reliable,
+                   * zero CORS issues, and works on any WordPress or static page.
+                   *
+                   * Metadata mode continues to use JSONP (advancedsearch.php + &callback=)
+                   * which is the only genuinely CORS-safe approach for embedded results.
+                   */
+                  function doSearchFulltext(q) {
+                        /* Build the IA fulltext search URL and open it in a new tab */
+                        var url = 'https://archive.org/search'
+                              + '?query=' + encodeURIComponent('collection:"ucla-drasnin-archive-texts" ' + q)
+                              + '&sin=TXT';
+                        window.open(url, '_blank', 'noopener');
+
+                        /* Show a friendly in-page message so users know what happened */
+                        setBtnState(false);
+                        document.getElementById('dResults').innerHTML =
+                              '<div class="dw-empty" style="border-color:#2774AE20;">'
+                              + '<div style="font-size:22px;margin-bottom:.5rem;">&#128270;</div>'
+                              + '<strong style="color:#003B5C;font-size:14px;">Opening full-text results on Archive.org</strong>'
+                              + '<p style="margin:.5rem 0 1rem;font-size:13px;">Full-text search opens in a new tab, scoped to the Drasnin Archive.</p>'
+                              + '<a href="' + url + '" target="_blank" rel="noopener" '
+                              + 'style="display:inline-block;background:#2774AE;color:#fff;font-size:13px;font-weight:600;'
+                              + 'padding:8px 20px;border-radius:8px;text-decoration:none;">Open results &rarr;</a>'
+                              + '</div>';
+                        document.getElementById('dTags').style.display = 'none';
+                        document.getElementById('dMeta').style.display = 'none';
+                  }
+
+                  function showNetworkError() {
+                        document.getElementById('dResults').innerHTML =
+                              '<div class="dw-error">Could not reach the Internet Archive. Please check your connection and try again.</div>';
+                  }
+
+                  /* ── Render results ── */
+                  function renderResults(data, q) {
+                        var container = document.getElementById('dResults');
+
+                        if (!data || !data.response) {
+                              container.innerHTML = '<div class="dw-error">Unexpected response from the archive.</div>';
+                              return;
+                        }
+
+                        var docs = data.response.docs || [];
+                        totalResults = parseInt(data.response.numFound, 10) || 0;
+
+                        if (docs.length === 0) {
+                              container.innerHTML =
+                                    '<div class="dw-empty">No results found for &ldquo;' + esc(q) + '&rdquo;.'
+                                    + (currentMode === 'fulltext'
+                                          ? ' Try switching to <strong>Search metadata</strong> or broadening your keywords.'
+                                          : ' Try different keywords or switch to <strong>Search text contents</strong>.')
+                                    + '</div>';
+                              return;
+                        }
+
+                        var totalPages = Math.ceil(totalResults / PAGE_SIZE);
+
+                        /* External link — matches the mode being used */
+                        var extUrl = currentMode === 'fulltext'
+                              ? 'https://archive.org/search?query=' + encodeURIComponent('collection:"ucla-drasnin-archive-texts" ' + q) + '&sin=TXT'
+                              : 'https://archive.org/details/ucla-drasnin-archive-texts?query=' + encodeURIComponent(q);
+
+                        var html = '<div class="dw-results">';
+
+                        /* Header row */
+                        html += '<div class="dw-results-header">'
+                              + '<span class="dw-results-count">'
+                              + totalResults.toLocaleString() + ' result' + (totalResults !== 1 ? 's' : '')
+                              + ' for &ldquo;' + esc(q) + '&rdquo;'
+                              + (currentMode === 'fulltext' ? ' <span style="font-size:11px;color:#2774AE;background:#EBF4FF;border-radius:20px;padding:2px 8px;margin-left:4px;">full text</span>' : '')
+                              + '</span>'
+                              + '<a class="dw-results-ext" href="' + extUrl + '" target="_blank" rel="noopener">View on Archive.org &rarr;</a>'
+                              + '</div>';
+
+                        /* Cards */
+                        docs.forEach(function (doc) {
+                              var title = doc.title || doc.identifier || 'Untitled';
+                              var rawDesc = doc.description || '';
+                              if (Array.isArray(rawDesc)) rawDesc = rawDesc[0] || '';
+                              var desc = rawDesc.replace(/<[^>]+>/g, '').trim().substring(0, 180);
+                              var date = doc.date ? doc.date.substring(0, 10) : '';
+                              var creator = doc.creator || '';
+                              if (Array.isArray(creator)) creator = creator[0] || '';
+                              var type = doc.mediatype || 'texts';
+                              var id = doc.identifier;
+                              var itemUrl = 'https://archive.org/details/' + id;
+                              var thumbUrl = 'https://archive.org/services/img/' + id;
+
+                              html += '<a class="dw-card" href="' + itemUrl + '" target="_blank" rel="noopener">';
+
+                              /* Thumbnail panel */
+                              html += '<div class="dw-card-thumb">'
+                                    + '<img src="' + thumbUrl + '" alt="" loading="lazy" '
+                                    + 'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
+                                    + '<div class="dw-card-thumb-icon" style="display:none;align-items:center;justify-content:center;width:100%;height:100%;">'
+                                    + docIcon()
+                                    + '</div>'
+                                    + '</div>';
+
+                              /* Body */
+                              html += '<div class="dw-card-body">';
+                              html += '<div class="dw-card-title">' + esc(title) + '</div>';
+                              html += '<div class="dw-card-meta">';
+                              html += '<span class="dw-card-type">' + esc(type) + '</span>';
+                              if (date) html += '<span class="dw-card-date">' + esc(date) + '</span>';
+                              if (creator) html += '<span class="dw-card-creator">' + esc(creator) + '</span>';
+                              html += '</div>';
+                              if (desc) html += '<p class="dw-card-desc">' + esc(desc) + '</p>';
+                              html += '</div>';
+
+                              /* Arrow */
+                              html += '<div class="dw-card-arrow">&#8250;</div>';
+                              html += '</a>';
+                        });
+
+                        /* Pagination */
+                        if (totalPages > 1) {
+                              html += '<div class="dw-pagination">'
+                                    + '<button class="dw-page-btn" id="btnPrev"' + (currentPage <= 1 ? ' disabled' : '') + '>&larr; Prev</button>'
+                                    + '<span class="dw-page-info">Page ' + currentPage + ' of ' + totalPages.toLocaleString() + '</span>'
+                                    + '<button class="dw-page-btn" id="btnNext"' + (currentPage >= totalPages ? ' disabled' : '') + '>Next &rarr;</button>'
+                                    + '</div>';
+                        }
+
+                        html += '</div>';
+                        container.innerHTML = html;
+
+                        /* Attach pagination listeners AFTER innerHTML is set */
+                        var prevBtn = document.getElementById('btnPrev');
+                        var nextBtn = document.getElementById('btnNext');
+                        if (prevBtn) {
+                              prevBtn.addEventListener('click', function () {
+                                    currentPage--;
+                                    doSearch();
+                                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                              });
+                        }
+                        if (nextBtn) {
+                              nextBtn.addEventListener('click', function () {
+                                    currentPage++;
+                                    doSearch();
+                                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                              });
+                        }
+                  }
+
+                  /* ── Helpers ── */
+                  function showLoading() {
+                        document.getElementById('dResults').innerHTML =
+                              '<div class="dw-loading"><span class="dw-dot"></span><span class="dw-dot"></span><span class="dw-dot"></span></div>';
+                  }
+
+                  function setBtnState(loading) {
+                        var btn = document.getElementById('btnGo');
+                        btn.disabled = loading;
+                        btn.textContent = loading ? '…' : 'Search';
+                  }
+
+                  function esc(s) {
+                        return String(s)
+                              .replace(/&/g, '&amp;')
+                              .replace(/</g, '&lt;')
+                              .replace(/>/g, '&gt;')
+                              .replace(/"/g, '&quot;');
+                  }
+
+                  function docIcon() {
+                        return '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#2774AE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'
+                              + '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>'
+                              + '<polyline points="14 2 14 8 20 8"/>'
+                              + '<line x1="16" y1="13" x2="8" y2="13"/>'
+                              + '<line x1="16" y1="17" x2="8" y2="17"/>'
+                              + '<polyline points="10 9 9 9 8 9"/>'
+                              + '</svg>';
+                  }
+
+            })();
+      </script>
+
+</body>
+
+</html>
